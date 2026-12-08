@@ -1,0 +1,722 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connect 4</title>
+<style>
+  :root {
+    --bg: #f4f5f7; --panel: #fff; --text: #1d2330; --muted: #6b7280; --line: #e3e6eb;
+    --board: #2453c7; --hole: #f4f5f7; --c1: #e5484d; --c2: #f5c518; --c3: #9b5de5; --c4: #2bb673; --accent: #2453c7;
+    --hint: #10b5cc;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #14161b; --panel: #1d2028; --text: #e8eaef; --muted: #9aa1ad; --line: #2c303a;
+            --board: #1f3f99; --hole: #14161b; --accent: #6d8ff0; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 system-ui, sans-serif; background: var(--bg); color: var(--text); }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 26px; margin: 0 0 20px; }
+  h2 { font-size: 17px; margin: 0 0 12px; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+  input, select, button { font: inherit; color: inherit; }
+  input, select { width: 100%; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
+  button { padding: 7px 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button:disabled { opacity: .5; cursor: default; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; align-items: end; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .muted { color: var(--muted); }
+  .error { color: var(--c1); min-height: 1.4em; margin-top: 8px; }
+  table { width: 100%; border-collapse: collapse; }
+  td, th { text-align: left; padding: 8px 4px; border-top: 1px solid var(--line); }
+  th { font-size: 13px; color: var(--muted); font-weight: 500; border-top: 0; }
+  td:last-child { text-align: right; white-space: nowrap; }
+  .badge { font-size: 12px; padding: 2px 8px; border-radius: 99px; background: var(--bg); border: 1px solid var(--line); }
+  .disc { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: -1px; margin-right: 4px; }
+  .c1 { background: var(--c1); } .c2 { background: var(--c2); } .c3 { background: var(--c3); } .c4 { background: var(--c4); }
+  #board { display: grid; gap: 6px; padding: 10px; background: var(--board); border-radius: 12px; margin: 34px auto 16px; max-width: 520px; }
+  #board-wrap { position: relative; }
+  #board.big { gap: 3px; padding: 6px; }
+  #board.big .col { gap: 3px; }
+  dialog { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--text); padding: 18px; width: min(360px, calc(100vw - 32px)); }
+  dialog::backdrop { background: rgba(0, 0, 0, .4); }
+  dialog h2 { margin-bottom: 4px; }
+  dialog p { margin: 0 0 12px; }
+  dialog .row { justify-content: flex-end; margin-top: 14px; }
+  #toast { position: fixed; left: 50%; top: 16px; transform: translate(-50%, -150%); transition: transform .25s, visibility .25s;
+           visibility: hidden;
+           background: var(--accent); color: #fff; padding: 10px 18px; border-radius: 8px; font-weight: 600;
+           box-shadow: 0 6px 20px rgba(0,0,0,.25); z-index: 10; max-width: calc(100vw - 32px); }
+  #toast.show { transform: translate(-50%, 0); visibility: visible; }
+  .col { display: grid; gap: 6px; cursor: default; border-radius: 8px; }
+  .col.playable { cursor: pointer; }
+  .col.playable:hover { background: rgba(255,255,255,.12); }
+  .cell { aspect-ratio: 1; border-radius: 50%; background: var(--hole); }
+  .cell.c1 { background: var(--c1); } .cell.c2 { background: var(--c2); } .cell.c3 { background: var(--c3); } .cell.c4 { background: var(--c4); }
+  .cell.c1 { --disc: var(--c1); } .cell.c2 { --disc: var(--c2); } .cell.c3 { --disc: var(--c3); } .cell.c4 { --disc: var(--c4); }
+  .cell.last { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--text); }
+  /* Skyline shift: a dashed ring in the disc's color where it was taken from, a dashed outline around where it landed */
+  .cell.shift-from { outline: 3px dashed var(--moved); outline-offset: -7px; }
+  .cell.shift-to { outline: 3px dashed var(--text); outline-offset: 2px; }
+  /* The moved disc, flying from its old cell to its new one: the new cell shows a hole until it lands */
+  .floater { position: absolute; left: 0; top: 0; border-radius: 50%; pointer-events: none; z-index: 2;
+             box-shadow: 0 6px 14px rgba(0,0,0,.35); }
+  .cell.shift-pending { background: var(--hole); }
+  #shift { text-align: center; font-size: 14px; color: var(--text); margin-top: 2px; }
+  #shift:empty { display: none; }
+  #shift .disc { width: 14px; height: 14px; vertical-align: -2px; margin: 0 4px; box-sizing: border-box; }
+  #shift .from { background: var(--hole); border: 2px dashed var(--moved); }
+  #shift .to { outline: 2px dashed var(--text); outline-offset: 1px; }
+  .col.last-col { background: rgba(255,255,255,.1); position: relative; }
+  .col.last-col::before { content: ""; position: absolute; left: 50%; top: -26px; transform: translateX(-50%);
+                          border: 9px solid transparent; border-top: 12px solid var(--text); border-bottom: 0; }
+  .col.last-col.fresh::before { animation: bob .6s ease-in-out var(--anim-delay, 0ms) 3; }
+  @keyframes bob { 50% { transform: translate(-50%, -6px); } }
+  /* A freshly dropped disc falls from the top of its column: the cell shows an empty hole meanwhile */
+  .cell.drop { position: relative; background: var(--hole); }
+  .cell.drop::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--disc);
+                      animation: drop var(--drop-time) cubic-bezier(.5, 0, 1, 1) var(--anim-delay, 0ms); }
+  @keyframes drop { from { transform: translateY(var(--drop-from)); } }
+  @media (prefers-reduced-motion: reduce) { .cell.drop::after, .col.last-col.fresh::before { animation: none; } }
+  .cell.alert { box-shadow: inset 0 0 0 4px var(--alert); }
+  .cell.alert.now { animation: alert 0.9s ease-in-out infinite alternate; }
+  @keyframes alert { to { box-shadow: inset 0 0 0 4px var(--alert), 0 0 0 3px var(--alert); } }
+  @media (prefers-reduced-motion: reduce) { .cell.alert.now { animation: none; } }
+  /* AI suggestion: a disc-shaped mark, in a color no player uses, where the suggested disc would land */
+  .cell.hint { position: relative; }
+  .cell.hint::before { content: ""; position: absolute; inset: 12%; border-radius: 50%;
+                       background: color-mix(in srgb, var(--hint) 35%, transparent); border: 3px dashed var(--hint); }
+  .hint-disc { background: color-mix(in srgb, var(--hint) 35%, transparent); border: 2px dashed var(--hint);
+               box-sizing: border-box; }
+  #hint { text-align: center; font-size: 14px; color: var(--muted); margin-top: 4px; }
+  #hint:empty { display: none; }
+  #hint .disc { width: 16px; height: 16px; vertical-align: -3px; margin: 0 4px; }
+  #alert { text-align: center; font-size: 14px; font-weight: 600; color: var(--c1); min-height: 0; margin-top: 4px; }
+  #alert .disc { width: 14px; height: 14px; vertical-align: -2px; margin: 0 2px; }
+  #last-move { text-align: center; font-size: 14px; color: var(--muted); min-height: 1.45em; margin-top: 2px; }
+  #last-move.theirs { color: var(--text); }
+  #last-move .disc { width: 14px; height: 14px; vertical-align: -2px; margin: 0 4px; }
+  .cell.win { box-shadow: 0 0 0 3px #fff, 0 0 12px 3px #fff; }
+  #status { font-size: 17px; font-weight: 600; text-align: center; }
+  .hidden { display: none; }
+  .players { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .player { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-width: 0; }
+  .player.turn { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .player .who { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .swatch { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+  .swatch .disc { width: 18px; height: 18px; margin: 0; }
+  .swatch.drawn { color: var(--text); font-weight: 600; }
+  #status .disc { width: 20px; height: 20px; vertical-align: -4px; margin: 0 0 0 6px; }
+  button.danger { color: var(--c1); }
+  .swatch.drawn .disc { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--text); }
+  .swatch.next { color: var(--text); }
+  .swatch.next .disc { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--muted); }
+  .slots { display: grid; grid-template-columns: max-content 1fr; gap: 6px 10px; align-items: center; margin-top: 8px; }
+  .slots .slot { font-size: 12px; color: var(--muted); }
+  .slots .none { font-size: 13px; color: var(--muted); }
+  .forced { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em;
+                    padding: 1px 6px; border-radius: 99px; background: var(--text); color: var(--panel); }
+  .size { display: flex; gap: 6px; align-items: center; }
+  .size input { min-width: 0; }
+  .mods { border: 1px solid var(--line); border-radius: 8px; margin: 14px 0; padding: 6px 12px 10px; }
+  .mods legend { font-size: 13px; color: var(--muted); padding: 0 4px; }
+  .mod { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; margin: 0; color: var(--text); font-size: 14px; cursor: pointer; }
+  .mod input { width: auto; margin-top: 3px; }
+  .mod small { display: block; color: var(--muted); font-size: 13px; }
+  .experimental { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; padding: 1px 6px;
+                  border-radius: 99px; border: 1px solid currentColor; color: var(--c3); vertical-align: 1px; }
+  .player .who { display: flex; align-items: center; gap: 8px; }
+  .player .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .palette { display: flex; gap: 3px; flex-shrink: 0; }
+  .palette .disc { width: 14px; height: 14px; margin: 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Connect 4</h1>
+
+  <div id="lobby">
+    <section>
+      <h2>New game</h2>
+      <div class="grid">
+        <div><label for="name">Your name</label><input id="name" maxlength="40" value="Player"></div>
+        <div><label for="mode">Opponent</label>
+          <select id="mode">
+            <option value="human">A friend (share the link)</option>
+            <option value="ai" selected>Computer</option>
+            <option value="battle">Watch AI vs AI</option>
+          </select>
+        </div>
+        <div><label for="level">Computer level</label>
+          <select id="level"><option>easy</option><option>medium</option><option selected>hard</option></select>
+        </div>
+        <div><label for="columns" title="columns × rows">Board size</label>
+          <div class="size"><input id="columns" type="number" min="4" max="15" value="7" aria-label="Columns">
+            <span>×</span><input id="rows" type="number" min="4" max="15" value="6" aria-label="Rows"></div>
+        </div>
+      </div>
+      <fieldset id="mods" class="mods hidden">
+        <legend>Mods <span class="muted">(none: classic rules)</span></legend>
+        <div id="mod-list"></div>
+      </fieldset>
+      <button class="primary" id="start">Start</button>
+      <div class="error" id="lobby-error"></div>
+    </section>
+    <section>
+      <div class="row" style="justify-content: space-between"><h2>Games</h2><button id="refresh">Refresh</button></div>
+      <table><thead><tr><th>Name</th><th>Players</th><th>Status</th><th></th></tr></thead><tbody id="sessions"></tbody></table>
+      <p class="muted hidden" id="no-sessions">No games yet.</p>
+    </section>
+  </div>
+
+  <div id="game" class="hidden">
+    <section>
+      <div class="row" style="justify-content: flex-end">
+        <div class="row"><button class="primary hidden" id="join-here">Join</button><button class="danger hidden" id="abandon">Abandon</button><button id="copy-link">Copy link</button><button id="leave">Lobby</button></div>
+      </div>
+      <div id="players" class="players"></div>
+      <div id="board-wrap"><div id="board"></div></div>
+      <div id="status"></div>
+      <div id="alert" role="alert"></div>
+      <div id="hint" aria-live="polite"></div>
+      <div id="last-move"></div>
+      <div id="shift"></div>
+      <div class="error" id="game-error"></div>
+    </section>
+  </div>
+</main>
+
+<dialog id="join-dialog">
+  <form method="dialog" id="join-form">
+    <h2>Join game</h2>
+    <p class="muted" id="join-game-name"></p>
+    <label for="join-name">Your name</label>
+    <input id="join-name" maxlength="40" required autocomplete="nickname">
+    <div class="row"><button value="cancel" formnovalidate>Cancel</button><button class="primary" value="join">Join</button></div>
+  </form>
+</dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let state = null, events = null, sessionId = null;
+
+async function api(method, path, body, token) {
+  const headers = { "Content-Type": "application/json" };
+  if (token) headers["X-Player-Token"] = token;
+  const response = await fetch(path, { method, headers, body: body ? JSON.stringify(body) : undefined });
+  if (response.status === 204) return null;
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || (data.detail && JSON.stringify(data.detail)) || response.statusText);
+  return data;
+}
+
+// The token proves who we are in a session. It survives reloads of this tab only.
+const identity = {
+  save(sid, joined) { try { sessionStorage.setItem("c4:" + sid, JSON.stringify(joined)); } catch (e) {} },
+  load(sid) { try { return JSON.parse(sessionStorage.getItem("c4:" + sid)); } catch (e) { return null; } },
+};
+
+// Lobby
+
+let modTitles = {};
+let suggestedBoards = {};
+const CLASSIC_BOARD = { columns: 7, rows: 6 };
+const PRESELECTED_MODS = ["dual_colors"];
+let sizeEdited = false;
+
+// Default board size, unless the player typed a size: the largest columns and the largest rows suggested by the
+// selected mods, so every mod gets at least the room it asks for
+function applySuggestedSize() {
+  if (sizeEdited) return;
+  const checked = [...document.querySelectorAll("#mod-list input:checked")].map((i) => i.value);
+  const sizes = checked.map((name) => suggestedBoards[name]).filter(Boolean);
+  if (!sizes.length) sizes.push(CLASSIC_BOARD);
+  $("columns").value = Math.max(...sizes.map((s) => s.columns));
+  $("rows").value = Math.max(...sizes.map((s) => s.rows));
+}
+
+async function loadMods() {
+  try {
+    const mods = await api("GET", "/mods");
+    modTitles = Object.fromEntries(mods.map((m) => [m.name, m.title]));
+    suggestedBoards = Object.fromEntries(mods.map((m) => [m.name, m.suggested_board]));
+    $("mod-list").replaceChildren(...mods.map((m) => {
+      const label = document.createElement("label");
+      label.className = "mod";
+      label.innerHTML = `<input type="checkbox" value="${escapeHtml(m.name)}"${PRESELECTED_MODS.includes(m.name) ? " checked" : ""}>
+        <span>${escapeHtml(m.title)}${m.experimental ? ' <span class="experimental">experimental</span>' : ""}<small>${escapeHtml(m.description)}${m.suggested_board
+          ? ` Suggested board: ${m.suggested_board.columns}×${m.suggested_board.rows}.` : ""}</small></span>`;
+      return label;
+    }));
+    $("mods").classList.toggle("hidden", mods.length === 0);
+    applySuggestedSize();
+  } catch (e) { $("lobby-error").textContent = e.message; }
+}
+
+async function loadSessions() {
+  try {
+    const sessions = await api("GET", "/sessions");
+    $("no-sessions").classList.toggle("hidden", sessions.length > 0);
+    $("sessions").replaceChildren(...sessions.map(sessionRow));
+  } catch (e) { $("lobby-error").textContent = e.message; }
+}
+
+function sessionRow(s) {
+  const tr = document.createElement("tr");
+  const names = s.players.map((p) => `${discs(p.colors)}${escapeHtml(p.name)}`).join(" vs ");
+  const mods = s.mods.map((m) => ` <span class="badge">${escapeHtml(modTitles[m] || m)}</span>`).join("");
+  tr.innerHTML = `<td>${escapeHtml(s.name)}${mods}</td><td>${names || '<span class="muted">empty</span>'}</td>
+                  <td><span class="badge">${s.status}</span></td><td></td>`;
+  const actions = tr.lastElementChild;
+  if (s.status === "waiting") actions.append(button("Join", () => askAndJoin(s.id, s.name)));
+  actions.append(" ", button("Watch", () => openGame(s.id)));
+  return tr;
+}
+
+const COLOR_NAMES = { 1: "red", 2: "yellow", 3: "purple", 4: "green" };
+
+// A color the player doesn't own (forced on them by a mod) is labeled as the opponent's
+function swatch(color, state, owned = [color]) {
+  const theirs = owned.includes(color) ? "" : ' <span class="forced">opponent\'s</span>';
+  return `<span class="swatch${state ? " " + state : ""}"><span class="disc c${color}"></span>${COLOR_NAMES[color]}${theirs}</span>`;
+}
+
+function playerCard(p, s, mine) {
+  const turn = s.current_player_id === p.id;
+  const label = escapeHtml(p.name) + (mine && p.id === mine.id ? " (you)" : "")
+    + (p.kind === "ai" ? ' <span class="muted">· computer</span>' : "");
+  // The colors the player owns, beside its name
+  const palette = p.colors.map((c) => `<span class="disc c${c}" title="${COLOR_NAMES[c]}"></span>`).join("");
+  return `<div class="player${turn ? " turn" : ""}"><div class="who"><span class="name">${label}</span>`
+    + `<span class="palette" title="${p.colors.map((c) => COLOR_NAMES[c]).join(", ")}">${palette}</span></div>${colorsOf(p, s, turn)}</div>`;
+}
+
+// When a player may be given several colors, a running game shows two rows in every card, so they line up: the
+// color being played (only for the player to move) and the color of the player's next turn, drawn in advance.
+// Otherwise the palette beside the name says it all.
+function colorsOf(p, s, turn) {
+  if (p.turn_colors.length < 2 || !p.next_color) return "";
+  const now = turn ? swatch(s.current_color, "drawn", p.colors) : '<span class="none">—</span>';
+  return `<div class="slots"><span class="slot">now</span>${now}<span class="slot">next</span>${swatch(p.next_color, "next", p.colors)}</div>`;
+}
+
+function discs(colors) {
+  return colors.map((c) => `<span class="disc c${c}"></span>`).join("");
+}
+
+function button(text, onclick) {
+  const b = document.createElement("button");
+  b.textContent = text; b.onclick = onclick;
+  return b;
+}
+
+function playerName() { return $("name").value.trim() || "Player"; }
+
+function rememberName(name) {
+  $("name").value = name;
+  try { localStorage.setItem("c4:name", name); } catch (e) {}
+}
+
+try { const saved = localStorage.getItem("c4:name"); if (saved) $("name").value = saved; } catch (e) {}
+
+// Resolves to the chosen name, or null if cancelled
+function askName(gameName) {
+  const dialog = $("join-dialog");
+  $("join-game-name").textContent = gameName;
+  $("join-name").value = playerName();
+  return new Promise((resolve) => {
+    dialog.onclose = () => {
+      const name = $("join-name").value.trim();
+      resolve(dialog.returnValue === "join" && name ? name : null);
+    };
+    dialog.returnValue = "";
+    dialog.showModal();
+    $("join-name").select();
+  });
+}
+
+async function askAndJoin(sid, gameName) {
+  const name = await askName(gameName);
+  if (!name) return;
+  rememberName(name);
+  await joinSession(sid, name);
+}
+
+async function start() {
+  $("lobby-error").textContent = "";
+  const mode = $("mode").value, level = $("level").value;
+  try {
+    const name = mode === "battle" ? "AI battle" : `${playerName()}'s game`;
+    const mods = [...document.querySelectorAll("#mod-list input:checked")].map((i) => i.value);
+    const columns = Number($("columns").value), rows = Number($("rows").value);
+    const session = await api("POST", "/sessions", { name, mods, columns, rows });
+    if (mode === "battle") {
+      openGame(session.id);  // subscribe first, then the AIs start playing
+      await api("POST", `/sessions/${session.id}/ai`, { level });
+      await api("POST", `/sessions/${session.id}/ai`, { level });
+      return;
+    }
+    rememberName(playerName());
+    if (mode === "human") askNotificationPermission();
+    await joinSession(session.id, playerName());
+    if (mode === "ai") await api("POST", `/sessions/${session.id}/ai`, { level });
+  } catch (e) { $("lobby-error").textContent = e.message; }
+}
+
+async function joinSession(sid, name) {
+  try {
+    identity.save(sid, await api("POST", `/sessions/${sid}/players`, { name }));
+    if (sid === sessionId && events) render(await api("GET", `/sessions/${sid}`)); else openGame(sid);
+  } catch (e) {
+    $(sessionId ? "game-error" : "lobby-error").textContent = e.message;
+    if (!sessionId) loadSessions();
+  }
+}
+
+// Game
+
+function openGame(sid) {
+  closeGame();
+  sessionId = sid;
+  location.hash = "#/session/" + sid;
+  $("lobby").classList.add("hidden");
+  $("game").classList.remove("hidden");
+  $("game-error").textContent = "";
+  events = new EventSource(`/sessions/${sid}/events`);
+  for (const type of ["snapshot", "move", "suggestion", "game_over"]) {
+    events.addEventListener(type, (e) => {
+      const next = JSON.parse(e.data);
+      render(next);
+      // A finished game sends nothing more and the server ends the stream: don't let the browser reconnect
+      if (next.status === "won" || next.status === "draw") closeStream();
+    });
+  }
+  events.addEventListener("player_joined", (e) => {
+    const next = JSON.parse(e.data);
+    alertNewOpponent(state, next);
+    render(next);
+  });
+  events.addEventListener("session_closed", () => {
+    closeStream();
+    $("status").textContent = "This game was closed.";
+  });
+  events.onerror = () => {
+    if (events && events.readyState === EventSource.CLOSED) $("game-error").textContent = "Connection lost.";
+  };
+}
+
+function closeStream() { if (events) { events.close(); events = null; } }
+
+function closeGame() { closeStream(); state = null; sessionId = null; }
+
+// Join alert: tells a seated player (the creator) that a human opponent sat down
+
+function askNotificationPermission() {
+  try { if ("Notification" in window && Notification.permission === "default") Notification.requestPermission(); } catch (e) {}
+}
+
+let toastTimer = null;
+function toast(text) {
+  const el = $("toast");
+  el.textContent = text;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 6000);
+}
+
+const baseTitle = document.title;
+document.addEventListener("visibilitychange", () => { if (!document.hidden) document.title = baseTitle; });
+
+function alertNewOpponent(previous, next) {
+  if (!previous || previous.id !== next.id) return;
+  const joined = identity.load(next.id);
+  if (!joined) return;  // spectators aren't alerted
+  const known = new Set(previous.players.map((p) => p.id));
+  const newcomer = next.players.find((p) => !known.has(p.id) && p.id !== joined.player.id && p.kind === "human");
+  if (!newcomer) return;
+  const myTurn = next.current_player_id === joined.player.id;
+  const text = `${newcomer.name} joined! ${myTurn ? "Your move." : "The game is on."}`;
+  toast(text);
+  if (document.hidden) {
+    document.title = `🔔 ${newcomer.name} joined · ${baseTitle}`;
+    try { if ("Notification" in window && Notification.permission === "granted") new Notification("Connect 4", { body: text }); } catch (e) {}
+  }
+}
+
+function me() {
+  const joined = state && identity.load(state.id);
+  return joined ? state.players.find((p) => p.id === joined.player.id) : null;
+}
+
+function sameMove(a, b) {
+  return !!a && !!b && a.column === b.column && a.row === b.row && a.player_id === b.player_id;
+}
+
+// The move being animated. A move can be rendered twice (our own move comes back both as the reply to the request
+// and on the event stream): the second render picks the animation up where it is instead of cutting or restarting it.
+let animated = null;
+const ANIMATION_MS = 1800;  // the arrow bobs 3 × .6s; the drop is shorter
+
+function render(s) {
+  const previous = state && state.id === s.id ? state : null;
+  state = s;
+  const mine = me(), myTurn = mine && s.current_player_id === mine.id;
+  const last = s.last_move;
+  // A move we haven't drawn yet (not the first snapshot) is animated
+  if (previous && last && !sameMove(previous.last_move, last)) animated = { move: last, start: performance.now() };
+  const elapsed = animated && sameMove(animated.move, last) ? performance.now() - animated.start : Infinity;
+  const fresh = elapsed < ANIMATION_MS;
+
+  const cards = s.players.map((p) => playerCard(p, s, mine));
+  while (cards.length < 2) cards.push('<div class="player"><div class="who muted">Waiting for a player…</div></div>');
+  $("players").innerHTML = cards.join("");
+
+  const shift = s.last_shift;  // skyline_shift mod: a disc moved right after the last move
+  const win = new Set(s.winning_cells.map((c) => c.column + ":" + c.row));
+  // Threat alerts (threat_alert mod) are for the player to move only
+  const alerts = new Map(myTurn ? s.alerts.map((a) => [a.column + ":" + a.row, a]) : []);
+  const board = $("board");
+  board.style.gridTemplateColumns = `repeat(${s.columns}, 1fr)`;
+  board.style.maxWidth = `${Math.min(720, s.columns * 74)}px`;
+  board.classList.toggle("big", s.columns > 9);
+  board.style.setProperty("--anim-delay", fresh ? `${-Math.round(elapsed)}ms` : "0ms");
+  board.replaceChildren(...Array.from({ length: s.columns }, (_, column) => {
+    const col = document.createElement("div");
+    const lastCol = last && last.column === column;
+    col.className = "col" + (myTurn && s.board[0][column] === 0 ? " playable" : "")
+      + (lastCol ? " last-col" : "") + (lastCol && fresh ? " fresh" : "");
+    // AI suggestion (ai_suggestion mod): marks the cell the suggested disc would land in
+    const hintCol = myTurn && s.suggestion === column;
+    const hintRow = hintCol ? s.board.map((r) => r[column]).lastIndexOf(0) : -1;
+    if (col.classList.contains("playable")) col.onclick = () => play(column);
+    for (let row = 0; row < s.rows; row++) {
+      const cell = document.createElement("div");
+      const disc = s.board[row][column];
+      cell.className = "cell" + (disc ? " c" + disc : "")
+        + (lastCol && last.row === row ? " last" : "")
+      + (hintCol && row === hintRow ? " hint" : "")
+      + (shift && shift.source.column === column && shift.source.row === row ? " shift-from" : "")
+      + (shift && shift.target.column === column && shift.target.row === row ? " shift-to" : "")
+        + (win.has(column + ":" + row) ? " win" : "");
+      const alert = !disc && alerts.get(column + ":" + row);
+      if (hintCol && row === hintRow) cell.title = "AI suggestion";
+      if (cell.classList.contains("shift-from")) { cell.style.setProperty("--moved", `var(--c${shift.color})`); cell.title = "Moved from here"; }
+      if (cell.classList.contains("shift-to")) cell.title = "Moved here";
+      if (alert) {
+        cell.classList.add("alert");
+        if (alert.playable) cell.classList.add("now");
+        cell.style.setProperty("--alert", `var(--c${alert.color})`);
+        cell.title = `${COLOR_NAMES[alert.color]} completes four here`;
+      }
+      if (lastCol && last.row === row && fresh) {
+        cell.classList.add("drop");
+        cell.style.setProperty("--drop-from", `calc(${-row} * (100% + ${s.columns > 9 ? 3 : 6}px))`);
+        cell.style.setProperty("--drop-time", `${Math.round(180 + 45 * row)}ms`);
+        cell.addEventListener("animationend", () => cell.classList.remove("drop"), { once: true });
+      }
+      col.append(cell);
+    }
+    return col;
+  }));
+  animateShift(s, board, previous);  // after the board is laid out: the flight is measured on it
+
+  const current = s.players.find((p) => p.id === s.current_player_id);
+  $("status").innerHTML = escapeHtml(statusText(s, mine))
+    + (current && current.turn_colors.length > 1 ? `<span class="disc c${s.current_color}" title="${COLOR_NAMES[s.current_color]}"></span>` : "")
+    + (current && !current.colors.includes(s.current_color) ? ' <span class="muted">(opponent\'s color)</span>' : "");
+  renderLastMove(s, mine);
+  renderAlert(s, myTurn ? [...alerts.values()] : []);
+  renderHint(s, myTurn);
+  renderShift(s);
+  $("abandon").classList.toggle("hidden", !(mine && (s.status === "waiting" || s.status === "playing")));
+  $("join-here").classList.toggle("hidden", !(s.status === "waiting" && !mine));
+}
+
+// Warns the player to move where the opponent could complete four: now (cell playable) or later. A cell can't be
+// blocked with the color that completes it, which the opponent's colors mod may force on the player.
+function renderAlert(s, alerts) {
+  const el = $("alert");
+  if (!alerts.length) { el.innerHTML = ""; return; }
+  const columns = (list) => [...new Set(list.map((a) => a.column + 1))].sort((a, b) => a - b).join(", ");
+  const now = alerts.filter((a) => a.playable);
+  const block = now.filter((a) => a.color !== s.current_color), avoid = now.filter((a) => a.color === s.current_color);
+  // Display rows: 0 is the top. A cell one disc above the top of its column is handed over by playing that column.
+  const under = (a) => !a.playable && a.row + 1 < s.rows && s.board[a.row + 1][a.column] === 0
+    && (a.row + 2 === s.rows || s.board[a.row + 2][a.column] !== 0);
+  const giveaway = alerts.filter(under), later = alerts.filter((a) => !a.playable && !under(a));
+  const colors = [...new Set(alerts.map((a) => a.color))]
+    .map((c) => `<span class="disc c${c}" title="${COLOR_NAMES[c]}"></span>`).join("");
+  const parts = [];
+  if (block.length) parts.push(`block column ${columns(block)}`);
+  if (avoid.length) parts.push(`don't drop in column ${columns(avoid)}: your ${COLOR_NAMES[s.current_color]} completes their four there`);
+  if (giveaway.length) parts.push(`don't play column ${columns(giveaway)}: it gives them the cell above`);
+  if (later.length) parts.push(`watch column ${columns(later)}`);
+  el.innerHTML = `⚠ Opponent's four ${colors}: ${parts.join("; ")}`;
+}
+
+// Explains the AI suggestion mark (ai_suggestion mod), for the player to move only. The suggestion arrives a little
+// after the turn starts, with a "suggestion" event.
+function renderHint(s, myTurn) {
+  const el = $("hint");
+  if (!myTurn || !s.mods.includes("ai_suggestion")) el.innerHTML = "";
+  else if (s.suggestion === null) el.textContent = "💡 The AI is looking for a move…";
+  else el.innerHTML = `💡 <span class="disc hint-disc" title="AI suggestion"></span> marks the AI's suggestion`;
+}
+
+// Says who played the last move, and where, so the opponent's choice can't be missed
+// Skyline shift animation: once the disc just played has landed, the moved disc lifts out of its old cell, flies
+// above the board and drops into its new cell. Like moves, only a shift we haven't drawn yet is animated, and renders
+// during the animation (the move comes back both as a reply and as an event) keep it going instead of restarting it:
+// the flying disc lives next to the board, not in it.
+let shiftAnimation = null;  // { key, el, done }
+
+function animateShift(s, board, previous) {
+  const shift = s.last_shift, last = s.last_move;
+  const key = shift && last ? JSON.stringify([s.id, last, shift]) : null;
+  if (shiftAnimation && shiftAnimation.key !== key) { shiftAnimation.el.remove(); shiftAnimation = null; }
+  if (!key || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const cellAt = (c) => board.children[c.column].children[c.row];
+  if (!shiftAnimation) {
+    // A shift arriving with a move we just saw played: not the first snapshot of a game
+    if (!previous || !animated || !sameMove(animated.move, last)) return;
+    const from = cellAt(shift.source).getBoundingClientRect(), to = cellAt(shift.target).getBoundingClientRect();
+    const origin = $("board-wrap").getBoundingClientRect();
+    const x0 = from.left - origin.left, y0 = from.top - origin.top;
+    const x1 = to.left - origin.left, y1 = to.top - origin.top;
+    const above = board.getBoundingClientRect().top - origin.top - from.height * 0.9;  // just above the board
+    const at = (x, y) => `translate(${x}px, ${y}px)`;
+    const el = document.createElement("div");
+    el.className = `floater c${shift.color}`;
+    el.style.width = `${from.width}px`;
+    el.style.height = `${from.height}px`;
+    $("board-wrap").append(el);  // outside the board, which every render rebuilds
+    // Legs proportional to their length: lift, fly across, drop
+    const lift = y0 - above, fly = Math.abs(x1 - x0), drop = y1 - above, total = lift + fly + drop;
+    const duration = Math.max(900, total * 1.4);
+    const landing = 180 + 45 * last.row;  // the move's own drop, see the "drop" animation
+    const delay = Math.max(0, animated.start + landing + 250 - performance.now());
+    const animation = el.animate([
+      { transform: at(x0, y0), easing: "ease-out" },
+      { transform: at(x0, above), offset: lift / total, easing: "ease-in-out" },
+      { transform: at(x1, above), offset: (lift + fly) / total, easing: "cubic-bezier(.5, 0, 1, 1)" },
+      { transform: at(x1, y1) },
+    ], { duration, delay, fill: "both" });
+    // The disc just played may be the one moving: it shows up only once it has landed
+    if (shift.source.column === last.column && shift.source.row === last.row) {
+      el.style.visibility = "hidden";
+      setTimeout(() => { el.style.visibility = ""; }, delay);
+    }
+    shiftAnimation = { key, el, done: false };
+    const current = shiftAnimation;
+    animation.finished.then(() => {
+      current.done = true;
+      el.remove();
+      if (shiftAnimation !== current) return;
+      const target = $("board").children[shift.target.column];
+      if (target && target.children[shift.target.row]) target.children[shift.target.row].classList.remove("shift-pending");
+    }).catch(() => {});
+  }
+  if (!shiftAnimation.done) cellAt(shift.target).classList.add("shift-pending");
+}
+
+// Explains the marks of a disc the skyline_shift mod moved, after the last move
+function renderShift(s) {
+  const el = $("shift"), shift = s.last_shift;
+  if (!shift) { el.innerHTML = ""; return; }
+  const name = COLOR_NAMES[shift.color], moved = `style="--moved: var(--c${shift.color})"`;
+  el.innerHTML = `🌪 Skyline shift: a ${name} disc moved`
+    + `<span class="disc from" ${moved} title="from here"></span>→<span class="disc to c${shift.color}" title="to here"></span>`;
+}
+
+function renderLastMove(s, mine) {
+  const el = $("last-move"), last = s.last_move;
+  const player = last && s.players.find((p) => p.id === last.player_id);
+  if (!player) { el.textContent = ""; return; }
+  const mineMove = mine && player.id === mine.id;
+  const disc = `<span class="disc c${last.color}" title="${COLOR_NAMES[last.color]}"></span>`;
+  el.className = mineMove ? "" : "theirs";
+  // A disc in a color its player doesn't own was forced on them (see the opponent_colors mod)
+  const forced = player.colors.includes(last.color) ? ""
+    : ` <span class="forced">${mine && !mineMove ? "your color" : "opponent's color"}</span>`;
+  el.innerHTML = `${mineMove ? "You" : escapeHtml(player.name)} played${disc}in column ${last.column + 1}${forced}`;
+}
+
+function statusText(s, mine) {
+  const byId = (id) => s.players.find((p) => p.id === id);
+  if (s.status === "waiting") return mine ? "Waiting for an opponent… share the link." : "Waiting for players.";
+  if (s.status === "draw") return "Draw!";
+  if (s.status === "won" && s.abandoned_by_id) {
+    const quitter = byId(s.abandoned_by_id), winner = byId(s.winner_id);
+    if (mine && quitter.id === mine.id) return `You abandoned. ${winner.name} wins.`;
+    if (mine && winner.id === mine.id) return `${quitter.name} abandoned. You win! 🎉`;
+    return `${quitter.name} abandoned. ${winner.name} wins.`;
+  }
+  if (s.status === "won") {
+    const winner = byId(s.winner_id);
+    return mine ? (winner.id === mine.id ? "You win! 🎉" : `${winner.name} wins.`) : `${winner.name} wins!`;
+  }
+  const current = byId(s.current_player_id);
+  if (mine && current.id === mine.id) return "Your turn";
+  return current.kind === "ai" ? `${current.name} is thinking…` : `${current.name}'s turn`;
+}
+
+async function abandon() {
+  const waiting = state.status === "waiting";
+  if (!confirm(waiting ? "Close this game?" : "Abandon the game? Your opponent wins.")) return;
+  const joined = identity.load(sessionId);
+  $("game-error").textContent = "";
+  try {
+    const result = await api("POST", `/sessions/${sessionId}/abandon`, null, joined.token);
+    if (waiting) showLobby(); else render(result);
+  } catch (e) { $("game-error").textContent = e.message; }
+}
+
+async function play(column) {
+  const joined = identity.load(sessionId);
+  $("game-error").textContent = "";
+  try { render(await api("POST", `/sessions/${sessionId}/moves`, { column }, joined.token)); }
+  catch (e) { $("game-error").textContent = e.message; }
+}
+
+function showLobby() {
+  closeGame();
+  $("toast").classList.remove("show");
+  history.replaceState(null, "", location.pathname);
+  $("game").classList.add("hidden");
+  $("lobby").classList.remove("hidden");
+  loadSessions();
+}
+
+function escapeHtml(text) {
+  return text.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+}
+
+$("start").onclick = start;
+$("refresh").onclick = loadSessions;
+$("leave").onclick = showLobby;
+$("abandon").onclick = abandon;
+$("join-here").onclick = () => askAndJoin(sessionId, state ? state.name : "");
+$("copy-link").onclick = () => navigator.clipboard && navigator.clipboard.writeText(location.href);
+$("mode").onchange = () => { $("level").disabled = $("mode").value === "human"; };
+$("mode").onchange();
+
+function route() {
+  const match = location.hash.match(/^#\/session\/(\w+)$/);
+  if (match && match[1] !== sessionId) openGame(match[1]);
+  else if (!match && sessionId) showLobby();
+}
+
+loadMods();
+$("mod-list").addEventListener("change", applySuggestedSize);
+for (const id of ["columns", "rows"]) $(id).addEventListener("input", () => { sizeEdited = true; });
+window.addEventListener("hashchange", route);
+route();
+if (!sessionId) loadSessions();
+setInterval(() => { if (!sessionId) loadSessions(); }, 5000);
+</script>
+</body>
+</html>

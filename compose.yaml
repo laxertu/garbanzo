@@ -1,0 +1,22 @@
+services:
+  api:
+    build: .
+    image: connect4-api:2.0.0
+    ports:
+      - "${CONNECT4_PORT:-8000}:8000"
+    # Optional CONNECT4_* settings, see README. Defaults apply when the file is missing.
+    env_file:
+      - path: .env
+        required: false
+    restart: unless-stopped
+    # Sessions are kept in memory: run a single replica
+    deploy:
+      replicas: 1
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 10s

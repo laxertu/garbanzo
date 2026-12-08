@@ -1,0 +1,39 @@
+[project]
+name = "connect4-api"
+version = "2.0.0"
+description = "Connect 4 game API with real-time updates over SSE"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = [
+    "eric-sse==3.0.1",
+    "fastapi>=0.115",
+    "pydantic>=2.7",
+    "pydantic-settings>=2.3",
+    "sse-starlette>=2.1",
+    "uvicorn[standard]>=0.30",
+]
+
+[dependency-groups]
+dev = [
+    "anyio>=4.4",
+    "httpx>=0.27",
+    "pytest>=8.2",
+    "pytest-cov>=5.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/connect4_api"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.coverage.run]
+source = ["connect4_api"]
+branch = true
