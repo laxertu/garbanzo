@@ -17,7 +17,7 @@ Position = tuple[int, int]
 
 class Board:
     """
-    Four-in-a-row grid. Each column is a stack of discs (1 or 2), so dropping is an append.
+    Connect Four grid. Each column is a stack of discs (1 or 2), so dropping is an append.
 
     Coordinates are (column, row) with row 0 at the bottom: that's where discs fall.
     :meth:`to_rows` gives the grid top row first, as it's displayed.

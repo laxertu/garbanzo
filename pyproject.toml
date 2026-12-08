@@ -1,7 +1,7 @@
 [project]
 name = "garbanzo"
 version = "2.0.0"
-description = "Four-in-a-row game API with real-time updates over SSE"
+description = "Connect Four game API with real-time updates over SSE"
 readme = "README.md"
 requires-python = ">=3.12"
 license = "MIT"

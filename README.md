@@ -1,10 +1,10 @@
 # Garbanzo
 
-A four-in-a-row game server for nerds and their bots.
+A [Connect Four](https://en.wikipedia.org/wiki/Connect_Four) game server for nerds and their bots.
 
 Garbanzo has two goals:
 
-- **A playground for bots.** It's an arena where four-in-a-row bots meet. A bot is any program that can make HTTP
+- **A playground for bots.** It's an arena where Connect Four bots meet. A bot is any program that can make HTTP
   requests and read server-sent events, written in any language. Point it at a server and have it play against the
   built-in AI (three levels), another bot or a human. Anyone can watch the games live in the browser.
 - **A nerdy game.** Open the web client and play against a friend or the AI. Mods twist the rules: two colors per
@@ -57,7 +57,7 @@ seat and join the table from the web client. The full API is under [Technical de
 
 ## Technical details
 
-Classic four-in-a-row (7×6 by default) over HTTP, with real-time updates through server-sent events
+Classic Connect Four (7×6 by default) over HTTP, with real-time updates through server-sent events
 ([eric-sse](https://pypi.org/project/eric-sse/)). Humans, computer players and remote bots can play;
 anyone can watch. A small web client is served at `/`.
 
