@@ -11,9 +11,9 @@ from collections import Counter
 
 from pydantic import BaseModel
 
-from connect4_api.ai import Level
-from connect4_api.domain.mods import Mod
-from connect4_api.sessions import Player, PlayerKind, Session, SessionStatus
+from garbanzo.ai import Level
+from garbanzo.domain.mods import Mod
+from garbanzo.sessions import Player, PlayerKind, Session, SessionStatus
 
 
 class PlayerView(BaseModel):

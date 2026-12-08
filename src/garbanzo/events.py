@@ -20,7 +20,7 @@ from eric_sse.message import Message, MessageContract
 from eric_sse.queues import InMemoryQueue
 from eric_sse.servers import ChannelContainer
 
-from connect4_api.domain.errors import SessionNotFoundError
+from garbanzo.domain.errors import SessionNotFoundError
 
 
 class EventType(StrEnum):

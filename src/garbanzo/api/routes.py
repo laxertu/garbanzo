@@ -3,12 +3,12 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Header, Request, Response
 from sse_starlette.sse import EventSourceResponse
 
-from connect4_api.api.schemas import AddAiRequest, CreateSessionRequest, ErrorResponse, JoinRequest, MoveRequest
-from connect4_api.events import Event, EventPublisher, EventType
-from connect4_api.mods import REGISTRY
-from connect4_api.service import GameService
-from connect4_api.sessions import SessionStatus
-from connect4_api.views import JoinedView, ModView, PlayerView, SessionSummary, SessionView
+from garbanzo.api.schemas import AddAiRequest, CreateSessionRequest, ErrorResponse, JoinRequest, MoveRequest
+from garbanzo.events import Event, EventPublisher, EventType
+from garbanzo.mods import REGISTRY
+from garbanzo.service import GameService
+from garbanzo.sessions import SessionStatus
+from garbanzo.views import JoinedView, ModView, PlayerView, SessionSummary, SessionView
 
 
 def get_service(request: Request) -> GameService:

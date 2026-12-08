@@ -3,8 +3,8 @@ import json
 import anyio
 import pytest
 
-from connect4_api.domain.errors import SessionNotFoundError
-from connect4_api.events import EricPublisher, Event, EventType
+from garbanzo.domain.errors import SessionNotFoundError
+from garbanzo.events import EricPublisher, Event, EventType
 
 pytestmark = pytest.mark.anyio
 

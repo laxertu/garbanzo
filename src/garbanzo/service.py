@@ -5,13 +5,13 @@ import logging
 import time
 from collections.abc import Callable, Sequence
 
-from connect4_api.ai import Level, MoveStrategy, NegamaxStrategy
-from connect4_api.domain.errors import SessionNotFoundError, TooManySessionsError
-from connect4_api.events import Event, EventPublisher, EventType
-from connect4_api.mods import AiSuggestion, create_mods
-from connect4_api.sessions import Player, PlayerKind, Session, SessionStatus
-from connect4_api.settings import Settings
-from connect4_api.views import SessionView
+from garbanzo.ai import Level, MoveStrategy, NegamaxStrategy
+from garbanzo.domain.errors import SessionNotFoundError, TooManySessionsError
+from garbanzo.events import Event, EventPublisher, EventType
+from garbanzo.mods import AiSuggestion, create_mods
+from garbanzo.sessions import Player, PlayerKind, Session, SessionStatus
+from garbanzo.settings import Settings
+from garbanzo.views import SessionView
 
 logger = logging.getLogger(__name__)
 

@@ -1,9 +1,9 @@
 import pytest
 
-from connect4_api.ai import Level
-from connect4_api.domain.errors import GameNotStartedError, InvalidTokenError, SessionFullError
-from connect4_api.sessions import PlayerKind, Session, SessionStatus
-from connect4_api.views import SessionView
+from garbanzo.ai import Level
+from garbanzo.domain.errors import GameNotStartedError, InvalidTokenError, SessionFullError
+from garbanzo.sessions import PlayerKind, Session, SessionStatus
+from garbanzo.views import SessionView
 
 
 class FixedStrategy:

@@ -1,7 +1,7 @@
 import pytest
 
-from connect4_api.domain.board import Board
-from connect4_api.domain.errors import ColumnFullError, InvalidColumnError
+from garbanzo.domain.board import Board
+from garbanzo.domain.errors import ColumnFullError, InvalidColumnError
 from tests.helpers import board_from
 
 

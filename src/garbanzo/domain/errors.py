@@ -1,52 +1,52 @@
-class Connect4Error(Exception):
+class GarbanzoError(Exception):
     """Base class for every error the application raises on purpose."""
 
 
-class InvalidColumnError(Connect4Error):
+class InvalidColumnError(GarbanzoError):
     def __init__(self, column: int):
         super().__init__(f"Column {column} does not exist")
 
 
-class ColumnFullError(Connect4Error):
+class ColumnFullError(GarbanzoError):
     def __init__(self, column: int):
         super().__init__(f"Column {column} is full")
 
 
-class NotYourTurnError(Connect4Error):
+class NotYourTurnError(GarbanzoError):
     def __init__(self):
         super().__init__("It is not your turn")
 
 
-class GameOverError(Connect4Error):
+class GameOverError(GarbanzoError):
     def __init__(self):
         super().__init__("The game is over")
 
 
-class GameNotStartedError(Connect4Error):
+class GameNotStartedError(GarbanzoError):
     def __init__(self):
         super().__init__("Waiting for an opponent")
 
 
-class SessionFullError(Connect4Error):
+class SessionFullError(GarbanzoError):
     def __init__(self):
         super().__init__("Both seats are taken")
 
 
-class SessionNotFoundError(Connect4Error):
+class SessionNotFoundError(GarbanzoError):
     def __init__(self, session_id: str):
         super().__init__(f"Session {session_id} not found")
 
 
-class InvalidTokenError(Connect4Error):
+class InvalidTokenError(GarbanzoError):
     def __init__(self):
         super().__init__("Invalid player token")
 
 
-class TooManySessionsError(Connect4Error):
+class TooManySessionsError(GarbanzoError):
     def __init__(self, limit: int):
         super().__init__(f"No more than {limit} sessions allowed")
 
 
-class UnknownModError(Connect4Error):
+class UnknownModError(GarbanzoError):
     def __init__(self, name: str):
         super().__init__(f"Unknown mod {name}")

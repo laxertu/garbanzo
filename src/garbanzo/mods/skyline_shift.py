@@ -1,5 +1,5 @@
-from connect4_api.domain.game import Game, GameStatus, Move
-from connect4_api.domain.mods import Mod
+from garbanzo.domain.game import Game, GameStatus, Move
+from garbanzo.domain.mods import Mod
 
 
 class SkylineShift(Mod):

@@ -1,10 +1,10 @@
 services:
   api:
     build: .
-    image: connect4-api:2.0.0
+    image: garbanzo:2.0.0
     ports:
-      - "${CONNECT4_PORT:-8000}:8000"
-    # Optional CONNECT4_* settings, see README. Defaults apply when the file is missing.
+      - "${GARBANZO_PORT:-8000}:8000"
+    # Optional GARBANZO_* settings, see README. Defaults apply when the file is missing.
     env_file:
       - path: .env
         required: false

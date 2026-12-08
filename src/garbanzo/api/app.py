@@ -4,11 +4,11 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
 
-from connect4_api.api.errors import install_error_handlers
-from connect4_api.api.routes import mods_router, router
-from connect4_api.events import EricPublisher
-from connect4_api.service import GameService
-from connect4_api.settings import Settings
+from garbanzo.api.errors import install_error_handlers
+from garbanzo.api.routes import mods_router, router
+from garbanzo.events import EricPublisher
+from garbanzo.service import GameService
+from garbanzo.settings import Settings
 
 STATIC = Path(__file__).parent.parent / "static"
 
@@ -23,7 +23,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         yield
         await service.shutdown()  # closes every session, which ends open event streams
 
-    app = FastAPI(title="Connect 4 API", version="2.0.0", lifespan=lifespan)
+    app = FastAPI(title="Garbanzo", version="2.0.0", lifespan=lifespan)
     app.state.service = service
     app.state.publisher = publisher
     app.include_router(router)

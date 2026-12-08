@@ -1,5 +1,5 @@
-from connect4_api.domain.game import Game, opponent
-from connect4_api.domain.mods import Mod
+from garbanzo.domain.game import Game, opponent
+from garbanzo.domain.mods import Mod
 
 
 class OpponentColors(Mod):

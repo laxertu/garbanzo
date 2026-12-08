@@ -1,5 +1,5 @@
-from connect4_api.domain.game import Game
-from connect4_api.domain.mods import Mod
+from garbanzo.domain.game import Game
+from garbanzo.domain.mods import Mod
 
 
 class DualColors(Mod):

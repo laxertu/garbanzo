@@ -1,13 +1,13 @@
 """Available mods, by name."""
 from collections.abc import Iterable
 
-from connect4_api.domain.errors import UnknownModError
-from connect4_api.domain.mods import Mod
-from connect4_api.mods.ai_suggestion import AiSuggestion
-from connect4_api.mods.dual_colors import DualColors
-from connect4_api.mods.opponent_colors import OpponentColors
-from connect4_api.mods.skyline_shift import SkylineShift
-from connect4_api.mods.threat_alert import ThreatAlert
+from garbanzo.domain.errors import UnknownModError
+from garbanzo.domain.mods import Mod
+from garbanzo.mods.ai_suggestion import AiSuggestion
+from garbanzo.mods.dual_colors import DualColors
+from garbanzo.mods.opponent_colors import OpponentColors
+from garbanzo.mods.skyline_shift import SkylineShift
+from garbanzo.mods.threat_alert import ThreatAlert
 
 __all__ = ["REGISTRY", "AiSuggestion", "DualColors", "OpponentColors", "SkylineShift", "ThreatAlert", "create_mods"]
 

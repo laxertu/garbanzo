@@ -1,4 +1,4 @@
-# Connect 4 API: architecture and design
+# Garbanzo: architecture and design
 
 This document explains how the server is built and why. The [README](../README.md) covers running it and using the
 API. The class diagram is [`class-diagram.excalidraw`](class-diagram.excalidraw): open it at
@@ -221,7 +221,7 @@ mapping discs to player ids.
 **API layer.**
 - **App factory** (`create_app(settings)`). Each test builds an isolated app with its own settings. The service and
   publisher are stored on `app.state` and injected into routes with `Depends`.
-- **Central error mapping.** `api/errors.py` maps each `Connect4Error` subclass to an HTTP status in a single table,
+- **Central error mapping.** `api/errors.py` maps each `GarbanzoError` subclass to an HTTP status in a single table,
   and the response body is always `{"error", "message"}`. Domain code raises meaningful exceptions and never sees
   HTTP.
 - **Request schemas** validate input at the edge (name length, board size, column ≥ 0). The domain checks again

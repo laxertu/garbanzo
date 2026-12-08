@@ -2,9 +2,9 @@ import random
 
 import pytest
 
-from connect4_api.ai import FORCED_WIN_SCORE, Level, NegamaxStrategy, evaluate
-from connect4_api.domain.board import Board
-from connect4_api.domain.game import CLASSIC_PALETTE, Game, GameStatus, Position
+from garbanzo.ai import FORCED_WIN_SCORE, Level, NegamaxStrategy, evaluate
+from garbanzo.domain.board import Board
+from garbanzo.domain.game import CLASSIC_PALETTE, Game, GameStatus, Position
 from tests.helpers import board_from
 
 ALL_DEPTHS = pytest.mark.parametrize("depth", [1, 2, 4, 6])

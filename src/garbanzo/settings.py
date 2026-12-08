@@ -1,13 +1,13 @@
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from connect4_api.mods import REGISTRY
+from garbanzo.mods import REGISTRY
 
 
 class Settings(BaseSettings):
-    """Read from environment variables prefixed with ``CONNECT4_``, or a ``.env`` file."""
+    """Read from environment variables prefixed with ``GARBANZO_``, or a ``.env`` file."""
 
-    model_config = SettingsConfigDict(env_prefix="CONNECT4_", env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(env_prefix="GARBANZO_", env_file=".env", extra="ignore")
 
     max_sessions: int = 50
     session_ttl_seconds: float = 60 * 60

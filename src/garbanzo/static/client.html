@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Connect 4</title>
+<title>Garbanzo</title>
 <style>
   :root {
     --bg: #f4f5f7; --panel: #fff; --text: #1d2330; --muted: #6b7280; --line: #e3e6eb;
@@ -136,7 +136,7 @@
 </head>
 <body>
 <main>
-  <h1>Connect 4</h1>
+  <h1>Garbanzo</h1>
 
   <div id="lobby">
     <section>
@@ -443,7 +443,7 @@ function alertNewOpponent(previous, next) {
   toast(text);
   if (document.hidden) {
     document.title = `🔔 ${newcomer.name} joined · ${baseTitle}`;
-    try { if ("Notification" in window && Notification.permission === "granted") new Notification("Connect 4", { body: text }); } catch (e) {}
+    try { if ("Notification" in window && Notification.permission === "granted") new Notification("Garbanzo", { body: text }); } catch (e) {}
   }
 }
 

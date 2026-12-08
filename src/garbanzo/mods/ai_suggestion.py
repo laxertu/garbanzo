@@ -1,5 +1,5 @@
-from connect4_api.ai import Level
-from connect4_api.domain.mods import Mod
+from garbanzo.ai import Level
+from garbanzo.domain.mods import Mod
 
 
 class AiSuggestion(Mod):

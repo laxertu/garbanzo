@@ -1,5 +1,5 @@
-from connect4_api.domain.game import Alert, Game, opponent
-from connect4_api.domain.mods import Mod
+from garbanzo.domain.game import Alert, Game, opponent
+from garbanzo.domain.mods import Mod
 
 
 class ThreatAlert(Mod):

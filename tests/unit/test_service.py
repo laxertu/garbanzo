@@ -3,13 +3,13 @@ import threading
 import anyio
 import pytest
 
-from connect4_api.ai import Level
-from connect4_api.domain.errors import (GameOverError, InvalidTokenError, NotYourTurnError, SessionNotFoundError,
+from garbanzo.ai import Level
+from garbanzo.domain.errors import (GameOverError, InvalidTokenError, NotYourTurnError, SessionNotFoundError,
                                         TooManySessionsError)
-from connect4_api.events import Event, EventType
-from connect4_api.service import GameService
-from connect4_api.sessions import PlayerKind, SessionStatus
-from connect4_api.settings import Settings
+from garbanzo.events import Event, EventType
+from garbanzo.service import GameService
+from garbanzo.sessions import PlayerKind, SessionStatus
+from garbanzo.settings import Settings
 
 pytestmark = pytest.mark.anyio
 

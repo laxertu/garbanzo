@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from connect4_api.domain.errors import ColumnFullError, InvalidColumnError
+from garbanzo.domain.errors import ColumnFullError, InvalidColumnError
 
 EMPTY = 0
 CONNECT = 4
@@ -17,7 +17,7 @@ Position = tuple[int, int]
 
 class Board:
     """
-    Connect 4 grid. Each column is a stack of discs (1 or 2), so dropping is an append.
+    Four-in-a-row grid. Each column is a stack of discs (1 or 2), so dropping is an append.
 
     Coordinates are (column, row) with row 0 at the bottom: that's where discs fall.
     :meth:`to_rows` gives the grid top row first, as it's displayed.

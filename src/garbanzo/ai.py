@@ -27,8 +27,8 @@ from enum import StrEnum
 from functools import cache
 from typing import Protocol
 
-from connect4_api.domain.board import CONNECT, DIRECTIONS, EMPTY, Board, Position as Cell
-from connect4_api.domain.game import Draws, Palette, Position, opponent
+from garbanzo.domain.board import CONNECT, DIRECTIONS, EMPTY, Board, Position as Cell
+from garbanzo.domain.game import Draws, Palette, Position, opponent
 
 WIN_SCORE = 1_000_000
 """A line completed in the search. Sooner wins score a little more."""

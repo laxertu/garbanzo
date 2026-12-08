@@ -1,9 +1,9 @@
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from connect4_api.domain import errors
+from garbanzo.domain import errors
 
-STATUS_CODES: dict[type[errors.Connect4Error], int] = {
+STATUS_CODES: dict[type[errors.GarbanzoError], int] = {
     errors.SessionNotFoundError: 404,
     errors.InvalidTokenError: 403,
     errors.InvalidColumnError: 422,
@@ -17,7 +17,7 @@ STATUS_CODES: dict[type[errors.Connect4Error], int] = {
 }
 
 
-async def _handle(_: Request, exc: errors.Connect4Error) -> JSONResponse:
+async def _handle(_: Request, exc: errors.GarbanzoError) -> JSONResponse:
     return JSONResponse(
         status_code=STATUS_CODES.get(type(exc), 400),
         content={"error": type(exc).__name__, "message": str(exc)},
@@ -25,4 +25,4 @@ async def _handle(_: Request, exc: errors.Connect4Error) -> JSONResponse:
 
 
 def install_error_handlers(app: FastAPI) -> None:
-    app.add_exception_handler(errors.Connect4Error, _handle)
+    app.add_exception_handler(errors.GarbanzoError, _handle)

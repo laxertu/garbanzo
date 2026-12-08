@@ -3,12 +3,12 @@ import random
 
 import pytest
 
-from connect4_api.ai import FORCED_WIN_SCORE, NegamaxStrategy, _known_colors, _Search, evaluate
-from connect4_api.domain.board import Board
-from connect4_api.domain.errors import UnknownModError
-from connect4_api.domain.game import Alert, Game, GameStatus, Position, Shift
-from connect4_api.domain.mods import Mod
-from connect4_api.mods import DualColors, OpponentColors, SkylineShift, ThreatAlert, create_mods
+from garbanzo.ai import FORCED_WIN_SCORE, NegamaxStrategy, _known_colors, _Search, evaluate
+from garbanzo.domain.board import Board
+from garbanzo.domain.errors import UnknownModError
+from garbanzo.domain.game import Alert, Game, GameStatus, Position, Shift
+from garbanzo.domain.mods import Mod
+from garbanzo.mods import DualColors, OpponentColors, SkylineShift, ThreatAlert, create_mods
 
 DUAL = DualColors.PALETTE
 

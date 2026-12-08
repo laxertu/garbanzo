@@ -1,4 +1,4 @@
-from connect4_api.domain.board import Board
+from garbanzo.domain.board import Board
 
 SYMBOLS = {".": 0, "X": 1, "O": 2}
 

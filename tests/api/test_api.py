@@ -4,8 +4,8 @@ import anyio
 import httpx
 import pytest
 
-from connect4_api.api.app import create_app
-from connect4_api.settings import Settings
+from garbanzo.api.app import create_app
+from garbanzo.settings import Settings
 
 pytestmark = pytest.mark.anyio
 

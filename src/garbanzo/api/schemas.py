@@ -1,7 +1,7 @@
 from pydantic import BaseModel, Field
 
-from connect4_api.ai import Level
-from connect4_api.domain.board import MIN_SIZE
+from garbanzo.ai import Level
+from garbanzo.domain.board import MIN_SIZE
 
 MAX_REQUESTED_SIZE = 15
 

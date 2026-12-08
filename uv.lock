@@ -61,7 +61,7 @@ wheels = [
 ]
 
 [[package]]
-name = "connect4-api"
+name = "garbanzo"
 version = "2.0.0"
 source = { editable = "." }
 dependencies = [

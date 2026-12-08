@@ -1,6 +1,6 @@
-# Connect 4 API
+# Garbanzo
 
-Classic Connect 4 (7×6 by default) over HTTP, with real-time updates through server-sent events
+Classic four-in-a-row (7×6 by default) over HTTP, with real-time updates through server-sent events
 ([eric-sse](https://pypi.org/project/eric-sse/)). Humans, computer players and remote bots can play;
 anyone can watch. A small web client is served at `/`.
 
@@ -8,7 +8,7 @@ anyone can watch. A small web client is served at `/`.
 
 ```sh
 uv sync
-uv run uvicorn connect4_api.main:app --reload     # http://localhost:8000, API docs at /docs
+uv run uvicorn garbanzo.main:app --reload     # http://localhost:8000, API docs at /docs
 uv run pytest --cov                               # tests with coverage
 ```
 
@@ -20,7 +20,7 @@ docker compose logs -f api
 docker compose down
 ```
 
-`CONNECT4_PORT` changes the published port (`CONNECT4_PORT=9000 docker compose up -d`). The container runs as
+`GARBANZO_PORT` changes the published port (`GARBANZO_PORT=9000 docker compose up -d`). The container runs as
 a non-root user on a read-only filesystem, with a healthcheck on `/health`. Keep a single replica: sessions are
 held in memory.
 
@@ -30,10 +30,10 @@ Settings come from environment variables, or a `.env` file (also picked up by Do
 
 | Variable | Default | |
 |---|---|---|
-| `CONNECT4_MAX_SESSIONS` | 50 | |
-| `CONNECT4_SESSION_TTL_SECONDS` | 3600 | sessions older than this are closed |
-| `CONNECT4_AI_MOVE_DELAY_SECONDS` | 0.5 | pause before AI moves, so games can be followed |
-| `CONNECT4_DEFAULT_MODS` | `[]` | mods of sessions created without `mods`, as a JSON list, e.g. `["dual_colors"]` |
+| `GARBANZO_MAX_SESSIONS` | 50 | |
+| `GARBANZO_SESSION_TTL_SECONDS` | 3600 | sessions older than this are closed |
+| `GARBANZO_AI_MOVE_DELAY_SECONDS` | 0.5 | pause before AI moves, so games can be followed |
+| `GARBANZO_DEFAULT_MODS` | `[]` | mods of sessions created without `mods`, as a JSON list, e.g. `["dual_colors"]` |
 
 ## API
 
@@ -75,10 +75,10 @@ Errors are `{"error": "<Type>", "message": "..."}` with status 404 (unknown sess
 
 ## Mods
 
-Mods change the rules by reacting to game events. A mod subclasses `connect4_api.domain.mods.Mod`, overrides the
+Mods change the rules by reacting to game events. A mod subclasses `garbanzo.domain.mods.Mod`, overrides the
 hooks it needs (`on_attach`, `on_game_start`, `on_turn_start`, `on_move`, `on_game_over`) and is registered in
-`connect4_api/mods/__init__.py`. Sessions choose them at creation: `POST /sessions {"mods": ["dual_colors"]}`. Without `mods`, a session gets
-the default ones: none, so classic rules, unless `CONNECT4_DEFAULT_MODS` says otherwise.
+`garbanzo/mods/__init__.py`. Sessions choose them at creation: `POST /sessions {"mods": ["dual_colors"]}`. Without `mods`, a session gets
+the default ones: none, so classic rules, unless `GARBANZO_DEFAULT_MODS` says otherwise.
 
 A mod declares a `name` (used by the API), a `title`, a docstring, optionally a `suggested_board` size, and whether
 it is `experimental` (the web client labels it so):
@@ -107,7 +107,7 @@ The good moves come from a separate search that only counts wins and losses, not
 Design choices, patterns and a class diagram: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ```
-src/connect4_api/
+src/garbanzo/
   domain/      board, game rules, mod hooks, errors: pure Python, no I/O
   mods/        available mods and their registry
   ai.py        negamax with alpha-beta pruning over a threat-based evaluation; levels are search depths

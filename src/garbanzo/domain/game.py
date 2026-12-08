@@ -5,10 +5,10 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 
-from connect4_api.domain.board import Board, Position as Cell
-from connect4_api.domain.errors import (ColumnFullError, GameNotStartedError, GameOverError, InvalidColumnError,
+from garbanzo.domain.board import Board, Position as Cell
+from garbanzo.domain.errors import (ColumnFullError, GameNotStartedError, GameOverError, InvalidColumnError,
                                         NotYourTurnError)
-from connect4_api.domain.mods import Mod
+from garbanzo.domain.mods import Mod
 
 FIRST_DISC = 1
 
@@ -84,7 +84,7 @@ class Game:
 
     The game starts with :meth:`start`. :attr:`next_colors` holds, for each player, the color of their next turn:
     colors are announced in advance. When a player's turn begins, its announced color becomes :attr:`current_color`,
-    and the color of its following turn is drawn from :attr:`draws`. See :class:`~connect4_api.domain.mods.Mod`.
+    and the color of its following turn is drawn from :attr:`draws`. See :class:`~garbanzo.domain.mods.Mod`.
     """
 
     def __init__(self, board: Board | None = None, mods: Sequence[Mod] = (), rng: random.Random | None = None):

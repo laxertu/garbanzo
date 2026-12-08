@@ -1,8 +1,8 @@
 import pytest
 
-from connect4_api.domain.board import Board
-from connect4_api.domain.errors import ColumnFullError, GameNotStartedError, GameOverError, NotYourTurnError
-from connect4_api.domain.game import Game, GameStatus, Move
+from garbanzo.domain.board import Board
+from garbanzo.domain.errors import ColumnFullError, GameNotStartedError, GameOverError, NotYourTurnError
+from garbanzo.domain.game import Game, GameStatus, Move
 
 
 def started(game: Game | None = None) -> Game:

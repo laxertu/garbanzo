@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, ClassVar
 
 if TYPE_CHECKING:
-    from connect4_api.domain.game import Game, Move
+    from garbanzo.domain.game import Game, Move
 
 
 class Mod:

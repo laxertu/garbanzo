@@ -25,10 +25,10 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 from positions import CASES, MODES, Case  # noqa: E402
 
-from connect4_api import ai as default_ai  # noqa: E402
-from connect4_api.domain.board import Board  # noqa: E402
-from connect4_api.domain.game import Game, Position, opponent  # noqa: E402
-from connect4_api.mods import create_mods  # noqa: E402
+from garbanzo import ai as default_ai  # noqa: E402
+from garbanzo.domain.board import Board  # noqa: E402
+from garbanzo.domain.game import Game, Position, opponent  # noqa: E402
+from garbanzo.mods import create_mods  # noqa: E402
 
 ORACLE_DEPTH = 4
 """Plies the oracle looks ahead: enough for every theme (a threat made, not blocked, completed)."""

@@ -7,11 +7,11 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
 
-from connect4_api.ai import Level, MoveStrategy
-from connect4_api.domain.board import Board
-from connect4_api.domain.errors import InvalidTokenError, SessionFullError
-from connect4_api.domain.game import Game, GameStatus, Move
-from connect4_api.domain.mods import Mod
+from garbanzo.ai import Level, MoveStrategy
+from garbanzo.domain.board import Board
+from garbanzo.domain.errors import InvalidTokenError, SessionFullError
+from garbanzo.domain.game import Game, GameStatus, Move
+from garbanzo.domain.mods import Mod
 
 DISCS = (1, 2)
 
