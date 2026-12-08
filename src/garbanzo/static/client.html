@@ -8,7 +8,7 @@
   :root {
     --bg: #f4f5f7; --panel: #fff; --text: #1d2330; --muted: #6b7280; --line: #e3e6eb;
     --board: #2453c7; --hole: #f4f5f7; --c1: #e5484d; --c2: #f5c518; --c3: #9b5de5; --c4: #2bb673; --accent: #2453c7;
-    --hint: #10b5cc;
+    --hint: #10b5cc; --c-1: #8f9ba7;
   }
   @media (prefers-color-scheme: dark) {
     :root { --bg: #14161b; --panel: #1d2028; --text: #e8eaef; --muted: #9aa1ad; --line: #2c303a;
@@ -57,6 +57,8 @@
   .cell { aspect-ratio: 1; border-radius: 50%; background: var(--hole); }
   .cell.c1 { background: var(--c1); } .cell.c2 { background: var(--c2); } .cell.c3 { background: var(--c3); } .cell.c4 { background: var(--c4); }
   .cell.c1 { --disc: var(--c1); } .cell.c2 { --disc: var(--c2); } .cell.c3 { --disc: var(--c3); } .cell.c4 { --disc: var(--c4); }
+  /* Wildcard (wildcard mod): a steel disc lettered "wildcard". The script sets --wildcard, the image, from WILDCARD_SVG */
+  .c-1, .cell.c-1 { --disc: var(--wildcard) center / 100% 100% no-repeat, var(--c-1); background: var(--disc); }
   .cell.last { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--text); }
   /* Skyline shift: a dashed ring in the disc's color where it was taken from, a dashed outline around where it landed */
   .cell.shift-from { outline: 3px dashed var(--moved); outline-offset: -7px; }
@@ -277,11 +279,33 @@ function sessionRow(s) {
   return tr;
 }
 
-const COLOR_NAMES = { 1: "red", 2: "yellow", 3: "purple", 4: "green" };
+const WILDCARD = -1;  // counts as any color (wildcard mod)
+const COLOR_NAMES = { 1: "red", 2: "yellow", 3: "purple", 4: "green", [WILDCARD]: "wildcard" };
 
-// A color the player doesn't own (forced on them by a mod) is labeled as the opponent's
+// Steel, with "wildcard" engraved in a script font: the first one the system has
+const WILDCARD_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <defs>
+    <radialGradient id="steel" cx="35%" cy="30%" r="75%">
+      <stop offset="0" stop-color="#f7f9fb"/><stop offset=".3" stop-color="#cfd6dd"/>
+      <stop offset=".7" stop-color="#8f9ba7"/><stop offset="1" stop-color="#5f6a76"/>
+    </radialGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#46505b" stop-opacity=".9"/>
+    </linearGradient>
+  </defs>
+  <circle cx="50" cy="50" r="50" fill="url(#steel)"/>
+  <circle cx="50" cy="50" r="44" fill="none" stroke="url(#rim)" stroke-width="2"/>
+  <g font-family="'Snell Roundhand', 'Apple Chancery', 'Segoe Script', 'URW Chancery L', Z003, 'Brush Script MT', cursive"
+     font-size="30" font-style="italic" text-anchor="middle" transform="rotate(-14 50 50)">
+    <text x="50" y="61" fill="#fff" fill-opacity=".75" textLength="82" lengthAdjust="spacingAndGlyphs">wildcard</text>
+    <text x="50" y="60" fill="#27303a" textLength="82" lengthAdjust="spacingAndGlyphs">wildcard</text>
+  </g>
+</svg>`;
+document.documentElement.style.setProperty("--wildcard", `url("data:image/svg+xml,${encodeURIComponent(WILDCARD_SVG)}")`);
+
+// A color the player doesn't own (forced on them by a mod) is labeled as the opponent's. Nobody owns the wildcard.
 function swatch(color, state, owned = [color]) {
-  const theirs = owned.includes(color) ? "" : ' <span class="forced">opponent\'s</span>';
+  const theirs = owned.includes(color) || color === WILDCARD ? "" : ' <span class="forced">opponent\'s</span>';
   return `<span class="swatch${state ? " " + state : ""}"><span class="disc c${color}"></span>${COLOR_NAMES[color]}${theirs}</span>`;
 }
 
@@ -527,7 +551,8 @@ function render(s) {
   const current = s.players.find((p) => p.id === s.current_player_id);
   $("status").innerHTML = escapeHtml(statusText(s, mine))
     + (current && current.turn_colors.length > 1 ? `<span class="disc c${s.current_color}" title="${COLOR_NAMES[s.current_color]}"></span>` : "")
-    + (current && !current.colors.includes(s.current_color) ? ' <span class="muted">(opponent\'s color)</span>' : "");
+    + (current && !current.colors.includes(s.current_color) && s.current_color !== WILDCARD
+       ? ' <span class="muted">(opponent\'s color)</span>' : "");
   renderLastMove(s, mine);
   renderAlert(s, myTurn ? [...alerts.values()] : []);
   renderHint(s, myTurn);
@@ -537,13 +562,15 @@ function render(s) {
 }
 
 // Warns the player to move where the opponent could complete four: now (cell playable) or later. A cell can't be
-// blocked with the color that completes it, which the opponent's colors mod may force on the player.
+// blocked with the color that completes it, which the opponent's colors mod may force on the player, nor with a
+// wildcard, which completes any color.
 function renderAlert(s, alerts) {
   const el = $("alert");
   if (!alerts.length) { el.innerHTML = ""; return; }
   const columns = (list) => [...new Set(list.map((a) => a.column + 1))].sort((a, b) => a - b).join(", ");
   const now = alerts.filter((a) => a.playable);
-  const block = now.filter((a) => a.color !== s.current_color), avoid = now.filter((a) => a.color === s.current_color);
+  const completes = (a) => a.color === s.current_color || s.current_color === WILDCARD;
+  const block = now.filter((a) => !completes(a)), avoid = now.filter(completes);
   // Display rows: 0 is the top. A cell one disc above the top of its column is handed over by playing that column.
   const under = (a) => !a.playable && a.row + 1 < s.rows && s.board[a.row + 1][a.column] === 0
     && (a.row + 2 === s.rows || s.board[a.row + 2][a.column] !== 0);
@@ -640,7 +667,7 @@ function renderLastMove(s, mine) {
   const disc = `<span class="disc c${last.color}" title="${COLOR_NAMES[last.color]}"></span>`;
   el.className = mineMove ? "" : "theirs";
   // A disc in a color its player doesn't own was forced on them (see the opponent_colors mod)
-  const forced = player.colors.includes(last.color) ? ""
+  const forced = player.colors.includes(last.color) || last.color === WILDCARD ? ""
     : ` <span class="forced">${mine && !mineMove ? "your color" : "opponent's color"}</span>`;
   el.innerHTML = `${mineMove ? "You" : escapeHtml(player.name)} played${disc}in column ${last.column + 1}${forced}`;
 }

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import random
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 
@@ -14,7 +14,8 @@ FIRST_DISC = 1
 
 Palette = Mapping[int, tuple[int, ...]]
 """Colors each player (disc) owns. Board cells hold colors; a line of four must be of a single color, and wins for
-the player who owns that color, whoever dropped it."""
+the player who owns that color, whoever dropped it. Wildcards (see the wildcard mod) count as any color, and nobody
+owns them."""
 
 Draws = Mapping[int, tuple[int, ...]]
 """For each player (disc), the colors it may have to drop in a turn, as equally likely entries: a color repeated
@@ -76,6 +77,15 @@ class Position:
 
 def opponent(disc: int) -> int:
     return 3 - disc
+
+
+def line_winner(colors: Iterable[int], mover: int, owner: Callable[[int], int]) -> int:
+    """
+    Who wins when a disc completes lines of **colors** (see :meth:`Board.winning_lines`): each line wins for the owner
+    of its color. A wildcard may complete lines of both players at once: then **mover**, who dropped it, wins.
+    """
+    owners = {owner(color) for color in colors}
+    return mover if mover in owners else owners.pop()
 
 
 class Game:
@@ -140,15 +150,11 @@ class Game:
         move = Move(disc=disc, column=column, row=row, color=self.current_color)
         self.moves.append(move)
 
-        line = self.board.winning_line(column)
-        if line is not None:
-            self.status = GameStatus.WON
-            self.winner = self.owner(move.color)
-            self.winning_line = line
-        elif self.board.is_full():
-            self.status = GameStatus.DRAW
-        else:
-            self.current_disc = opponent(disc)
+        if not self._won(self.board.winning_lines(column), disc):
+            if self.board.is_full():
+                self.status = GameStatus.DRAW
+            else:
+                self.current_disc = opponent(disc)
 
         for mod in self.mods:
             mod.on_move(self, move)
@@ -162,7 +168,7 @@ class Game:
     def shift(self, from_column: int, to_column: int) -> Shift:
         """
         Moves the top disc of **from_column** on top of **to_column**: for mods, from :meth:`Mod.on_move`. If the disc
-        completes a line, the owner of its color wins. Taking a disc away can't complete one.
+        completes a line, the owner of its color wins (see :func:`line_winner`). Taking a disc away can't complete one.
         """
         if self.status is not GameStatus.IN_PROGRESS:
             raise GameOverError()
@@ -181,11 +187,8 @@ class Game:
         shift = Shift(color, from_column, from_row, to_column, to_row, after_moves=len(self.moves))
         self.shifts.append(shift)
 
-        line = self.board.winning_line(to_column)
-        if line is not None:
-            self.status = GameStatus.WON
-            self.winner = self.owner(color)
-            self.winning_line = line
+        # The shift is part of the last move: if a wildcard completes lines of both players, its player wins
+        self._won(self.board.winning_lines(to_column), self.moves[-1].disc if self.moves else self.current_disc)
         return shift
 
     def abandon(self, disc: int) -> None:
@@ -199,6 +202,16 @@ class Game:
         self.abandoned_by = disc
         for mod in self.mods:
             mod.on_game_over(self)
+
+    def _won(self, lines: Mapping[int, list[Cell]], mover: int) -> bool:
+        """Ends the game if **lines** were completed by **mover**'s disc. The winning cells are all the winner's lines."""
+        if not lines:
+            return False
+        self.status = GameStatus.WON
+        self.winner = line_winner(lines, mover, self.owner)
+        self.winning_line = sorted({cell for color, line in lines.items() if self.owner(color) == self.winner
+                                    for cell in line})
+        return True
 
     def _draw(self, disc: int) -> int:
         colors = self.draws[disc]

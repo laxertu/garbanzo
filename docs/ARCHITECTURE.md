@@ -42,8 +42,10 @@ library touches one module.
 the column's length, so the code never scans for the lowest free cell. `undo(column)` is a `pop`. The AI uses it to
 explore moves **in place** (make/unmake) instead of copying the board at every node.
 
-`winning_line(column)` checks only the four directions through the **top disc of the column just played**. A new line
-can only pass through the last disc, so a win check costs O(connect length) rather than a full-board scan.
+`winning_lines(column)` checks only the four directions through the **top disc of the column just played**. A new
+line can only pass through the last disc, so a win check costs O(connect length) rather than a full-board scan. It
+returns the lines by color: a wildcard disc (`WILDCARD = -1`, the wildcard mod) counts as any color, so it may complete
+lines of several colors at once. It then tries only the colors found next to it, past other wildcards.
 
 **Two coordinate systems, converted in one place.** The domain uses `(column, row)` with row 0 at the **bottom**,
 where discs land. Clients want the grid top row first, as it is displayed. `Board.to_rows()` and the `cell()` helper
@@ -105,7 +107,9 @@ runs once every mod is attached, so they compose whatever order they were given 
 palette `{1: (1, 3), 2: (2, 4)}`. `OpponentColors` rebuilds `draws` from it: each player's own colors keep 3/4 of the
 entries and the opponent's colors get 1/4, so alone it gives `{1: (1, 1, 1, 2), 2: (2, 2, 2, 1)}` and with
 `DualColors` a forced color is one of the opponent's two. Since a line wins for the **owner of its color**
-(`game.owner`), not for whoever dropped the last disc, a forced color can give the opponent the game.
+(`game.owner`), not for whoever dropped the last disc, a forced color can give the opponent the game. `Wildcard` adds
+the wildcard to `draws` with a 1/8 share. Nobody owns it, so `line_winner` decides wins: each line wins for the owner of
+its color, and when a wildcard completes lines of both players, the player who dropped it wins.
 
 **Mods are data on the wire, code on the server.** Clients choose mods **by name**. `mods.REGISTRY` maps names to
 classes, and `create_mods(names)` builds fresh instances, removes duplicates while keeping order, and raises
@@ -130,7 +134,7 @@ don't need a strategy at all: they are ordinary players with a token.
   is worth *−v* for the other.
 - **Expectiminimax for random colors.** When a player may be given several colors, their next turn is a *chance
   node*, and `_Search._turn` averages over the possible colors, weighted by their share of `Position.draws`.
-  Completing a line of the opponent's color scores as a loss. Alpha-beta cannot prune across a chance node, so the search
+  Completing a line of the opponent's color scores as a loss, and so does a wildcard completing only theirs. Alpha-beta cannot prune across a chance node, so the search
   depth drops by `CHANCE_DEPTH_PENALTY = 2` to keep a similar speed. Announced colors are the exception: the
   opponent's reply and the player's own next turn (`Position.next_colors`) are searched with their known color.
 - **Iterative deepening with a time budget.** The search runs at depth 1, then 2, and so on up to the level's depth

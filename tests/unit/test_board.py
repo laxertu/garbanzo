@@ -112,7 +112,7 @@ def test_from_rows_rejects_floating_discs():
     """, 3, [(0, 0), (1, 0), (2, 0), (3, 0), (4, 0)], id="line of five, checked from the middle"),
 ])
 def test_winning_line(picture, column, expected):
-    assert board_from(picture).winning_line(column) == expected
+    assert list(board_from(picture).winning_lines(column).values()) == [expected]
 
 
 def test_no_winning_line():
@@ -124,8 +124,8 @@ def test_no_winning_line():
         O O O . . . .
         X X X . X . .
     """)
-    assert board.winning_line(4) is None
-    assert board.winning_line(5) is None  # empty column
+    assert board.winning_lines(4) == {}
+    assert board.winning_lines(5) == {}  # empty column
 
 
 def test_completions_find_ends_and_gaps_of_one_color():

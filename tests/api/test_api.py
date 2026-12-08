@@ -311,10 +311,10 @@ async def test_list_mods(client):
     mods = (await client.get("/mods")).json()
     assert [(m["name"], m["title"]) for m in mods] == [
         ("dual_colors", "Dual colors"), ("opponent_colors", "Opponent's colors"), ("threat_alert", "Threat alert"),
-        ("ai_suggestion", "AI suggestion"), ("skyline_shift", "Skyline shift")]
+        ("ai_suggestion", "AI suggestion"), ("skyline_shift", "Skyline shift"), ("wildcard", "Wildcard")]
     assert mods[0]["suggested_board"] == {"columns": 10, "rows": 9}
     assert mods[1]["suggested_board"] == {"columns": 15, "rows": 12}
-    assert [m["experimental"] for m in mods] == [False, True, False, False, True]
+    assert [m["experimental"] for m in mods] == [False, True, False, False, True, True]
     assert "two colors" in mods[0]["description"] and "\n" not in mods[0]["description"]
 
 

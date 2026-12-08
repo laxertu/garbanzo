@@ -8,10 +8,12 @@ from garbanzo.mods.dual_colors import DualColors
 from garbanzo.mods.opponent_colors import OpponentColors
 from garbanzo.mods.skyline_shift import SkylineShift
 from garbanzo.mods.threat_alert import ThreatAlert
+from garbanzo.mods.wildcard import Wildcard
 
-__all__ = ["REGISTRY", "AiSuggestion", "DualColors", "OpponentColors", "SkylineShift", "ThreatAlert", "create_mods"]
+__all__ = ["REGISTRY", "AiSuggestion", "DualColors", "OpponentColors", "SkylineShift", "ThreatAlert", "Wildcard", "create_mods"]
 
-REGISTRY: dict[str, type[Mod]] = {mod.name: mod for mod in (DualColors, OpponentColors, ThreatAlert, AiSuggestion, SkylineShift)}
+REGISTRY: dict[str, type[Mod]] = {
+    mod.name: mod for mod in (DualColors, OpponentColors, ThreatAlert, AiSuggestion, SkylineShift, Wildcard)}
 
 
 def create_mods(names: Iterable[str]) -> list[Mod]:
