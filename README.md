@@ -1,10 +1,67 @@
 # Garbanzo
 
+A four-in-a-row game server for nerds and their bots.
+
+Garbanzo has two goals:
+
+- **A playground for bots.** It's an arena where four-in-a-row bots meet. A bot is any program that can make HTTP
+  requests and read server-sent events, written in any language. Point it at a server and have it play against the
+  built-in AI (three levels), another bot or a human. Anyone can watch the games live in the browser.
+- **A nerdy game.** Open the web client and play against a friend or the AI. Mods twist the rules: two colors per
+  player, turns where you must drop your opponent's color, discs that move on their own. You can also write a mod.
+
+![The web client's "New game" form: player name, opponent, computer level, board size and the mods to play with](docs/screenshot.png)
+
+## Quick start
+
+```sh
+uv sync
+uv run uvicorn garbanzo.main:app    # then open http://localhost:8000
+```
+
+Or with Docker: `docker compose up -d --build`.
+
+## Your first bot
+
+A bot creates or joins a table, follows the event stream, and posts a move whenever it's its turn. This one plays
+random columns against the easy AI (it needs `httpx`):
+
+```python
+import json
+import random
+
+import httpx
+
+with httpx.Client(base_url="http://localhost:8000", timeout=None) as http:
+    session = http.post("/sessions", json={"name": "random bot vs easy AI"}).json()
+    url = f"/sessions/{session['id']}"
+    me = http.post(f"{url}/players", json={"name": "random bot"}).json()
+    http.post(f"{url}/ai", json={"level": "easy"})
+
+    with http.stream("GET", f"{url}/events") as events:
+        for line in events.iter_lines():
+            if not line.startswith("data:"):
+                continue
+            state = json.loads(line[5:])
+            if state["status"] in ("won", "draw"):
+                print(state["status"], "winner:", state["winner_id"] == me["player"]["id"])
+                break
+            if state["current_player_id"] == me["player"]["id"]:
+                free = [c for c, cell in enumerate(state["board"][0]) if cell == 0]
+                http.post(f"{url}/moves", json={"column": random.choice(free)},
+                          headers={"X-Player-Token": me["token"]})
+```
+
+Open `http://localhost:8000` while it runs to watch the game. To play against your bot yourself, skip the AI
+seat and join the table from the web client. The full API is under [Technical details](#technical-details).
+
+## Technical details
+
 Classic four-in-a-row (7×6 by default) over HTTP, with real-time updates through server-sent events
 ([eric-sse](https://pypi.org/project/eric-sse/)). Humans, computer players and remote bots can play;
 anyone can watch. A small web client is served at `/`.
 
-## Run
+### Run
 
 ```sh
 uv sync
@@ -12,7 +69,7 @@ uv run uvicorn garbanzo.main:app --reload     # http://localhost:8000, API docs 
 uv run pytest --cov                               # tests with coverage
 ```
 
-### Docker
+#### Docker
 
 ```sh
 docker compose up -d --build      # http://localhost:8000
@@ -24,7 +81,7 @@ docker compose down
 a non-root user on a read-only filesystem, with a healthcheck on `/health`. Keep a single replica: sessions are
 held in memory.
 
-### Settings
+#### Settings
 
 Settings come from environment variables, or a `.env` file (also picked up by Docker Compose):
 
@@ -35,7 +92,7 @@ Settings come from environment variables, or a `.env` file (also picked up by Do
 | `GARBANZO_AI_MOVE_DELAY_SECONDS` | 0.5 | pause before AI moves, so games can be followed |
 | `GARBANZO_DEFAULT_MODS` | `[]` | mods of sessions created without `mods`, as a JSON list, e.g. `["dual_colors"]` |
 
-## API
+### API
 
 | | | |
 |---|---|---|
@@ -73,7 +130,7 @@ its `snapshot` only: clients should not reconnect once the game is over.
 Errors are `{"error": "<Type>", "message": "..."}` with status 404 (unknown session), 403 (bad token),
 409 (not your turn, column full, game over, table full, not started), 422 (invalid input), 503 (too many sessions).
 
-## Mods
+### Mods
 
 Mods change the rules by reacting to game events. A mod subclasses `garbanzo.domain.mods.Mod`, overrides the
 hooks it needs (`on_attach`, `on_game_start`, `on_turn_start`, `on_move`, `on_game_over`) and is registered in
@@ -102,7 +159,7 @@ The good moves come from a separate search that only counts wins and losses, not
 `--depth` compares fixed search depths and `--ai path/to/ai.py` another version of the AI; add positions in
 `benchmarks/positions.py`.
 
-## Layout
+### Layout
 
 Design choices, patterns and a class diagram: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
@@ -121,7 +178,7 @@ tests/         unit (domain, AI, service with a fake publisher, eric channels) a
 benchmarks/    AI benchmark: positions by mode, scored against a win/loss-only search
 ```
 
-## Not yet
+### Not yet
 
 - Persistence / multiple workers: sessions live in process memory
 
