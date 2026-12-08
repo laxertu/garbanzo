@@ -10,6 +10,8 @@ Garbanzo has two goals:
 - **A nerdy game.** Open the web client and play against a friend or the AI. Mods twist the rules: two colors per
   player, turns where you must drop your opponent's color, discs that move on their own. You can also write a mod.
 
+![The web client's "New game" form: player name, opponent, computer level, board size and the mods to play with](docs/screenshot.png)
+
 ## Quick start
 
 ```sh
