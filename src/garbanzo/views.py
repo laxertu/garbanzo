@@ -82,7 +82,8 @@ class SessionView(SessionSummary):
     columns: int
     rows: int
     board: list[list[int]]
-    """Top row first. 0 is empty, otherwise the color of the disc: see players' colors."""
+    """Top row first. 0 is empty, -1 a wildcard (wildcard mod: any color), otherwise the color of the disc: see
+    players' colors."""
     current_player_id: str | None
     current_color: int | None
     """Color the current player is going to drop."""

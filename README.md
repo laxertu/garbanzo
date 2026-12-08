@@ -110,14 +110,15 @@ Settings come from environment variables, or a `.env` file (also picked up by Do
 The game starts when both seats are taken; seat 1 moves first. Two AI seats make an AI battle.
 
 Every response and every event carries the same session state: `board` (top row first, `0` empty,
-otherwise a color), `players` (each with the `colors` it owns, the `turn_colors` it may be given for a turn, likeliest first, and `next_color`, the color of its next turn, drawn in advance), `status` (`waiting`, `playing`, `won`, `draw`),
+`-1` a wildcard, otherwise a color), `players` (each with the `colors` it owns, the `turn_colors` it may be given for a turn, likeliest first, and `next_color`, the color of its next turn, drawn in advance), `status` (`waiting`, `playing`, `won`, `draw`),
 `current_player_id`, `current_color`, `winner_id`, `abandoned_by_id`, `last_move`, `winning_cells`, `last_shift`, `mods`, `alerts`
 (with the `threat_alert` mod: cells where the opponent of the player to move could complete a line, with the `color`
 and whether the cell is `playable` now), `suggestion` (with the `ai_suggestion` mod: the column the AI would play for the
 human player to move, once found; `null` otherwise).
 
 Four in a row must be of a single color, and win for the player who owns that color, whoever dropped them. In a
-classic game player 1 owns color 1 and player 2 color 2.
+classic game player 1 owns color 1 and player 2 color 2. With the `wildcard` mod, a wildcard (`-1`) counts as any
+color, and nobody owns it. If a wildcard completes lines of both players, the one who dropped it wins.
 
 Event types: `snapshot` (always first), `player_joined`, `move`, `suggestion` (the AI found a column to suggest, with
 the `ai_suggestion` mod), `game_over`, `session_closed`. The stream ends after
@@ -148,6 +149,7 @@ for the default board size: with several mods, the largest columns and the large
 | `opponent_colors` | About one turn in four, a player has to drop one of the opponent's colors (announced like any color, in `next_color`). Since four in a row win for the owner of the color, a forced color can hand the opponent the game. Combines with `dual_colors`: the forced color is then one of the opponent's two. Suggests a 15×12 board. |
 | `threat_alert` | Doesn't change the rules: warns the player to move where the opponent could complete four (three discs of one of the opponent's colors and a free cell, at an end or in a gap). The web client rings those cells, says which column to block, which one not to drop in when the color held is the opponent's, and which column not to play because it gives them the cell above. Meant to make games with both colors mods easier to follow. |
 | `ai_suggestion` | Doesn't change the rules: at each turn of a human player, the hard AI searches, in the background, the column it would play in their place, and sends it as `suggestion` with a `suggestion` event (up to 2 seconds after the turn starts). The web client marks the cell where the suggested disc would land, with a disc-shaped dashed mark in a color no player uses, for the player to move only. |
+| `wildcard` | Experimental. About one turn in eight, a player gets a wildcard instead of their color (announced like any color, in `next_color`). A wildcard counts as any color of any player: it completes its player's four, but dropped where the opponent needs one disc it completes theirs, so it can't block. If it completes lines of both players, the one who dropped it wins. The web client draws it as a steel disc lettered "wildcard". |
 | `skyline_shift` | Experimental. After every 4th move, a random disc from the top of a column (the board's skyline) is moved on top of another random column that has room. If it completes four in a row, the owner of its color wins. The state's `last_shift` (`color`, `source` and `target` cells) describes the move right after the move it followed; the web client marks where the disc was taken from and where it landed. |
 
 The AI handles random colors by averaging over the possible draws, weighted by their chance (expectiminimax), two levels less deep than in

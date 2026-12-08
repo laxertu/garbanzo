@@ -9,21 +9,9 @@ from garbanzo.domain.errors import UnknownModError
 from garbanzo.domain.game import Alert, Game, GameStatus, Position, Shift
 from garbanzo.domain.mods import Mod
 from garbanzo.mods import DualColors, OpponentColors, SkylineShift, ThreatAlert, create_mods
+from tests.helpers import ScriptedRng
 
 DUAL = DualColors.PALETTE
-
-
-class ScriptedRng(random.Random):
-    """choice() returns the given values in order, so tests decide the colors drawn."""
-
-    def __init__(self, *values):
-        super().__init__(0)
-        self.values = list(values)
-
-    def choice(self, seq):
-        value = self.values.pop(0)
-        assert value in seq
-        return value
 
 
 class Recorder(Mod):

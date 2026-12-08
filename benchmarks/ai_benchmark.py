@@ -27,7 +27,7 @@ from positions import CASES, MODES, Case  # noqa: E402
 
 from garbanzo import ai as default_ai  # noqa: E402
 from garbanzo.domain.board import Board  # noqa: E402
-from garbanzo.domain.game import Game, Position, opponent  # noqa: E402
+from garbanzo.domain.game import Game, Position, line_winner, opponent  # noqa: E402
 from garbanzo.mods import create_mods  # noqa: E402
 
 ORACLE_DEPTH = 4
@@ -73,8 +73,9 @@ def oracle(case: Case, depth: int = ORACLE_DEPTH) -> dict[int, float]:
     def move(col: int, disc: int, color: int, depth: int, known: tuple[int, ...]) -> float:
         board.drop(col, color)
         try:
-            if board.connects(col):
-                return 1.0 if owner[color] == disc else -1.0
+            lines = board.winning_lines(col)
+            if lines:
+                return 1.0 if line_winner(lines, disc, owner.__getitem__) == disc else -1.0
             if depth == 1 or board.is_full():
                 return 0.0
             return -turn(opponent(disc), depth - 1, known)
