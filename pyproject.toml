@@ -7,7 +7,7 @@ requires-python = ">=3.12"
 license = "MIT"
 license-files = ["LICENSE"]
 dependencies = [
-    "eric-sse==3.0.1",
+    "eric-sse==3.1.0",
     "fastapi>=0.115",
     "pydantic>=2.7",
     "pydantic-settings>=2.3",
