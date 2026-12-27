@@ -17,3 +17,8 @@ shows "new version available: reload" during a game.
   move as a chance node (the source and target are random).
 - **No warning before a shift.** Players can't see that one is coming: show "next skyline shift in N turns" (e.g.
   expose the mod's period, or the moves left, in the session state).
+
+## Update eric-sse
+
+`pyproject.toml` pins 3.1.0. Version 3.1.1 fixes bugs, and 3.2.0 adds `dispatch_async` and faster broadcasts for remote
+queues. The tests pass with the code of 3.2.0, without changes (2026-12-27).
